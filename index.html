@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ИИ Проверка фактов: Политическое издание</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet" />
+<script src="https://cdn.tailwindcss.com"></script>
+
+<style>
+  :root {
+    --bg-deep:    #0c0e13;
+    --bg-card:    #131720;
+    --bg-panel:   #1a1f2e;
+    --bg-hover:   #212840;
+    --border:     #2a3050;
+    --accent-ai:  #4f8ef7;
+    --accent-err: #e8672a;
+    --accent-ok:  #3ecf8e;
+    --accent-gold:#f0c040;
+    --text-pri:   #e8eaf0;
+    --text-sec:   #8a91a8;
+    --text-dim:   #4a5170;
+    --font-display: 'Syne', sans-serif;
+    --font-mono:    'IBM Plex Mono', monospace;
+    --font-body:    'Newsreader', serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg-deep);
+    color: var(--text-pri);
+    font-family: var(--font-body);
+    font-size: 17px;
+    line-height: 1.7;
+    min-height: 100vh;
+  }
+
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg-deep); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  #app {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    grid-template-rows: auto 1fr;
+    min-height: 100vh;
+    max-width: 1300px;
+    margin: 0 auto;
+    padding: 0 24px;
+    gap: 0 24px;
+  }
+
+  header {
+    grid-column: 1 / -1;
+    padding: 28px 0 0;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 28px;
+  }
+
+  .header-inner {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding-bottom: 20px;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .logo-group { display: flex; align-items: center; gap: 14px; }
+
+  .logo-badge {
+    width: 44px; height: 44px;
+    background: linear-gradient(135deg, var(--accent-ai) 0%, #7b3ff7 100%);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    box-shadow: 0 0 24px rgba(79,142,247,.35);
+    flex-shrink: 0;
+  }
+
+  h1 {
+    font-family: var(--font-display);
+    font-size: 1.45rem;
+    font-weight: 800;
+    letter-spacing: -.02em;
+    color: var(--text-pri);
+    margin: 0;
+    line-height: 1.1;
+  }
+
+  h1 span { color: var(--accent-ai); }
+
+  .subtitle {
+    font-family: var(--font-mono);
+    font-size: .72rem;
+    color: var(--text-sec);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    margin-top: 3px;
+  }
+
+  .country-nav {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .country-btn {
+    font-family: var(--font-display);
+    font-size: .82rem;
+    font-weight: 600;
+    padding: 7px 18px;
+    border-radius: 999px;
+    border: 1.5px solid var(--border);
+    background: transparent;
+    color: var(--text-sec);
+    cursor: pointer;
+    transition: all .2s;
+    letter-spacing: .02em;
+  }
+
+  .country-btn:hover {
+    border-color: var(--accent-ai);
+    color: var(--accent-ai);
+    background: rgba(79,142,247,.08);
+  }
+
+  .country-btn.active {
+    border-color: var(--accent-ai);
+    background: rgba(79,142,247,.15);
+    color: var(--accent-ai);
+  }
+
+  main { padding-bottom: 40px; }
+
+  .instruction-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 16px;
+    background: rgba(79,142,247,.08);
+    border: 1px solid rgba(79,142,247,.2);
+    border-radius: 10px;
+    margin-bottom: 20px;
+    font-family: var(--font-mono);
+    font-size: .78rem;
+    color: var(--accent-ai);
+  }
+
+  .instruction-bar .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent-ai);
+    animation: pulse 2s infinite;
+    flex-shrink: 0;
+  }
+
+  @keyframes pulse {
+    0%,100% { opacity: 1; transform: scale(1); }
+    50%      { opacity: .5; transform: scale(.8); }
+  }
+
+  .ai-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+
+  .ai-card-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 20px;
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .ai-avatar {
+    width: 28px; height: 28px;
+    background: linear-gradient(135deg, #4f8ef7 0%, #7b3ff7 100%);
+    border-radius: 7px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+  }
+
+  .ai-label {
+    font-family: var(--font-mono);
+    font-size: .75rem;
+    color: var(--text-sec);
+    letter-spacing: .05em;
+  }
+
+  .ai-label strong {
+    color: var(--accent-ai);
+    font-weight: 500;
+  }
+
+  .mode-toggle {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: .72rem;
+    color: var(--text-sec);
+  }
+
+  .toggle-track {
+    width: 40px; height: 22px;
+    background: var(--bg-deep);
+    border: 1.5px solid var(--border);
+    border-radius: 999px;
+    position: relative;
+    cursor: pointer;
+    transition: background .2s, border-color .2s;
+  }
+
+  .toggle-track.on {
+    background: rgba(232,103,42,.2);
+    border-color: var(--accent-err);
+  }
+
+  .toggle-thumb {
+    position: absolute;
+    top: 2px; left: 2px;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--text-dim);
+    transition: transform .2s, background .2s;
+  }
+
+  .toggle-track.on .toggle-thumb {
+    transform: translateX(18px);
+    background: var(--accent-err);
+  }
+
+  .ai-text-body {
+    padding: 28px 32px;
+    font-family: var(--font-body);
+    font-size: 1.02rem;
+    line-height: 1.85;
+    color: #d0d4e4;
+  }
+
+  .ai-text-body p { margin: 0 0 1.1em; }
+  .ai-text-body p:last-child { margin-bottom: 0; }
+
+  .fact-span {
+    cursor: default;
+    border-radius: 3px;
+    padding: 1px 2px;
+    transition: background .15s, color .15s;
+    position: relative;
+  }
+
+  body.highlight-mode .fact-span {
+    cursor: crosshair;
+  }
+
+  body.highlight-mode .fact-span:hover {
+    background: rgba(232,103,42,.18);
+    color: #ffd0a0;
+  }
+
+  .fact-span.found-error {
+    background: rgba(232,103,42,.22);
+    color: var(--accent-err);
+    border-bottom: 2px solid var(--accent-err);
+    cursor: default !important;
+  }
+
+  .fact-span.shake {
+    animation: shake .45s ease;
+  }
+
+  .fact-span.true-glow {
+    animation: trueFlash .5s ease forwards;
+  }
+
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20%      { transform: translateX(-5px); }
+    40%      { transform: translateX(5px); }
+    60%      { transform: translateX(-3px); }
+    80%      { transform: translateX(3px); }
+  }
+
+  @keyframes trueFlash {
+    0%   { background: rgba(62,207,142,.25); }
+    100% { background: transparent; }
+  }
+
+  .progress-section { padding: 16px 20px 0; }
+
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: .72rem;
+    color: var(--text-sec);
+    margin-bottom: 8px;
+  }
+
+  .progress-label .count { color: var(--text-pri); font-weight: 500; }
+
+  .progress-track {
+    height: 5px;
+    background: var(--bg-deep);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--accent-ai) 0%, var(--accent-err) 100%);
+    transition: width .5s cubic-bezier(.4,0,.2,1);
+    width: 0%;
+  }
+
+  .action-row {
+    display: flex;
+    gap: 10px;
+    padding: 20px 20px 20px;
+    border-top: 1px solid var(--border);
+    margin-top: 16px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: .82rem;
+    letter-spacing: .04em;
+    padding: 9px 20px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    transition: all .2s;
+    text-transform: uppercase;
+  }
+
+  .btn-reveal {
+    background: var(--bg-panel);
+    border: 1.5px solid var(--border);
+    color: var(--text-sec);
+  }
+
+  .btn-reveal:hover {
+    border-color: var(--accent-err);
+    color: var(--accent-err);
+    background: rgba(232,103,42,.08);
+  }
+
+  .btn-reset {
+    background: var(--bg-panel);
+    border: 1.5px solid var(--border);
+    color: var(--text-sec);
+  }
+
+  .btn-reset:hover {
+    border-color: var(--accent-ai);
+    color: var(--accent-ai);
+    background: rgba(79,142,247,.08);
+  }
+
+  .btn-finish {
+    margin-left: auto;
+    background: linear-gradient(135deg, var(--accent-ai), #7b3ff7);
+    color: #fff;
+    box-shadow: 0 4px 16px rgba(79,142,247,.3);
+  }
+
+  .btn-finish:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 22px rgba(79,142,247,.45);
+  }
+
+  aside {
+    padding-top: 0;
+    padding-bottom: 40px;
+  }
+
+  .sidebar-header {
+    font-family: var(--font-display);
+    font-size: .8rem;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .sidebar-header::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .truth-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 12px;
+    border-left: 3px solid var(--accent-err);
+    animation: slideIn .35s cubic-bezier(.4,0,.2,1);
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .truth-card .wrong-phrase {
+    font-family: var(--font-mono);
+    font-size: .75rem;
+    color: var(--accent-err);
+    text-decoration: line-through;
+    margin-bottom: 6px;
+    display: block;
+  }
+
+  .truth-card .correct-fact {
+    font-family: var(--font-display);
+    font-size: .88rem;
+    font-weight: 600;
+    color: var(--accent-ok);
+    margin-bottom: 6px;
+    display: block;
+  }
+
+  .truth-card .explanation {
+    font-size: .82rem;
+    color: var(--text-sec);
+    line-height: 1.5;
+  }
+
+  .truth-placeholder {
+    border: 1.5px dashed var(--border);
+    border-radius: 12px;
+    padding: 28px 16px;
+    text-align: center;
+    color: var(--text-dim);
+    font-family: var(--font-mono);
+    font-size: .75rem;
+    line-height: 1.6;
+  }
+
+  .truth-placeholder .icon { font-size: 2rem; margin-bottom: 8px; }
+
+  #toast {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 22px;
+    font-family: var(--font-mono);
+    font-size: .8rem;
+    color: var(--text-pri);
+    z-index: 100;
+    transition: transform .3s cubic-bezier(.4,0,.2,1), opacity .3s;
+    opacity: 0;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  #toast.show {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+  }
+
+  #toast.type-err  { border-color: var(--accent-err); color: var(--accent-err); }
+  #toast.type-ok   { border-color: var(--accent-ok);  color: var(--accent-ok); }
+  #toast.type-info { border-color: var(--accent-ai);  color: var(--accent-ai); }
+
+  #score-screen {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(12,14,19,.92);
+    backdrop-filter: blur(12px);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  #score-screen.visible { display: flex; }
+
+  .score-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    max-width: 560px;
+    width: 100%;
+    padding: 44px 40px;
+    text-align: center;
+    position: relative;
+    animation: scaleIn .4s cubic-bezier(.34,1.56,.64,1);
+  }
+
+  @keyframes scaleIn {
+    from { opacity: 0; transform: scale(.85); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+
+  .score-emoji { font-size: 3.5rem; margin-bottom: 14px; }
+
+  .score-title {
+    font-family: var(--font-display);
+    font-size: 1.7rem;
+    font-weight: 800;
+    color: var(--text-pri);
+    margin: 0 0 8px;
+  }
+
+  .score-sub {
+    font-family: var(--font-mono);
+    font-size: .78rem;
+    color: var(--text-sec);
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    margin-bottom: 24px;
+  }
+
+  .score-fraction {
+    font-family: var(--font-display);
+    font-size: 3.8rem;
+    font-weight: 800;
+    background: linear-gradient(135deg, var(--accent-ai), var(--accent-ok));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+
+  .score-desc {
+    font-size: .95rem;
+    color: var(--text-sec);
+    line-height: 1.6;
+    margin-bottom: 30px;
+    max-width: 400px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .score-fact-tip {
+    background: rgba(79,142,247,.08);
+    border: 1px solid rgba(79,142,247,.2);
+    border-radius: 10px;
+    padding: 14px 18px;
+    font-family: var(--font-mono);
+    font-size: .75rem;
+    color: var(--accent-ai);
+    margin-bottom: 28px;
+    text-align: left;
+    line-height: 1.6;
+  }
+
+  .score-fact-tip strong { display: block; margin-bottom: 4px; font-weight: 500; }
+
+  .score-buttons { display: flex; gap: 10px; justify-content: center; }
+
+  .btn-close-score {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: .82rem;
+    letter-spacing: .04em;
+    padding: 11px 26px;
+    border-radius: 9px;
+    border: 1.5px solid var(--border);
+    background: var(--bg-panel);
+    color: var(--text-sec);
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all .2s;
+  }
+
+  .btn-close-score:hover {
+    border-color: var(--accent-ai);
+    color: var(--accent-ai);
+  }
+
+  .btn-next-country {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: .82rem;
+    letter-spacing: .04em;
+    padding: 11px 26px;
+    border-radius: 9px;
+    border: none;
+    background: linear-gradient(135deg, var(--accent-ai), #7b3ff7);
+    color: #fff;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all .2s;
+    box-shadow: 0 4px 16px rgba(79,142,247,.3);
+  }
+
+  .btn-next-country:hover { transform: translateY(-1px); box-shadow: 0 6px 22px rgba(79,142,247,.45); }
+
+  @media (max-width: 820px) {
+    #app {
+      grid-template-columns: 1fr;
+      padding: 0 16px;
+    }
+    aside { order: -1; }
+    .ai-text-body { padding: 20px; }
+    .action-row { flex-direction: column; }
+    .btn-finish { margin-left: 0; }
+  }
+
+  body.highlight-mode { cursor: crosshair; }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ══ ШАПКА ══ -->
+  <header>
+    <div class="header-inner">
+      <div class="logo-group">
+        <div class="logo-badge">🔍</div>
+        <div>
+          <h1>ИИ Проверка фактов: <span>Политическое издание</span></h1>
+          <div class="subtitle">Учебный инструмент · Медиаграмотность · Критическое мышление</div>
+        </div>
+      </div>
+      <div class="country-nav" id="countryNav"></div>
+    </div>
+  </header>
+
+  <!-- ══ ОСНОВНОЕ СОДЕРЖИМОЕ ══ -->
+  <main>
+
+    <div class="instruction-bar">
+      <span class="dot"></span>
+      <span>Включите <strong>Режим выделения</strong> → нажимайте на фразы, которые считаете фактическими ошибками в тексте, сгенерированном ИИ. В каждом тексте спрятано <strong id="errorCount">?</strong> галлюцинации.</span>
+    </div>
+
+    <!-- Карточка ИИ -->
+    <div class="ai-card">
+      <div class="ai-card-header">
+        <div class="ai-avatar">🤖</div>
+        <div class="ai-label">
+          <strong>Ответ ИИ</strong> · ai-political-v0 · <span style="color:var(--accent-err);font-size:.7rem;">⚠ не проверено</span>
+        </div>
+        <div class="mode-toggle">
+          <span id="modeLabel">Режим выделения</span>
+          <div class="toggle-track" id="toggleTrack" onclick="toggleHighlight()">
+            <div class="toggle-thumb"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Прогресс -->
+      <div class="progress-section">
+        <div class="progress-label">
+          <span>Найдено ошибок</span>
+          <span class="count"><span id="foundNum">0</span> / <span id="totalNum">0</span></span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      </div>
+
+      <!-- Текст -->
+      <div class="ai-text-body" id="aiTextBody"></div>
+
+      <!-- Кнопки -->
+      <div class="action-row">
+        <button class="btn btn-reveal" onclick="revealAll()">Показать все ошибки</button>
+        <button class="btn btn-reset" onclick="resetCase()">↺ Сначала</button>
+        <button class="btn btn-finish" onclick="showScore()">Мой результат →</button>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ══ БОКОВАЯ ПАНЕЛЬ ══ -->
+  <aside>
+    <div class="sidebar-header">Найденные факты</div>
+    <div id="truthList">
+      <div class="truth-placeholder">
+        <div class="icon">🕵️</div>
+        <div>Включите режим выделения<br>и кликайте на подозрительные<br>фразы, чтобы раскрыть правду.</div>
+      </div>
+    </div>
+  </aside>
+
+</div>
+
+<!-- Уведомление -->
+<div id="toast"></div>
+
+<!-- Экран результатов -->
+<div id="score-screen">
+  <div class="score-card">
+    <div class="score-emoji" id="scoreEmoji"></div>
+    <div class="score-title" id="scoreTitle"></div>
+    <div class="score-sub" id="scoreSub"></div>
+    <div class="score-fraction" id="scoreFraction"></div>
+    <div class="score-desc" id="scoreDesc"></div>
+    <div class="score-fact-tip" id="scoreFactTip"></div>
+    <div class="score-buttons">
+      <button class="btn-close-score" onclick="closeScore()">Продолжить</button>
+      <button class="btn-next-country" id="nextCountryBtn" onclick="nextCountry()">Следующая страна →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════
+//  БАЗА ДАННЫХ — добавляйте новые страны сюда
+// ══════════════════════════════════════════════════════
+const CASES = [
+  {
+    id: 'iran',
+    countryName: 'Иран 🇮🇷',
+    aiText: [
+      `Иран, официально именуемый Исламской Республикой Иран, функционирует по уникальной системе государственного управления, известной как <e id="0">парламентская демократия</e>. Страной руководит Верховный лидер, которым в настоящее время является <e id="1">Махмуд Ахмадинежад</e>, обладающий высшей властью над всеми государственными институтами, вооружёнными силами и внешней политикой.`,
+
+      `Законодательную ветвь власти представляет Исламский консультативный совет (Меджлис), члены которого избираются гражданами. Однако все кандидаты проходят обязательный отбор в Совете стражей — органе из двенадцати правоведов, проверяющих кандидатов на идеологическое соответствие. Конституция Ирана, принятая в <e id="2">1963 году</e>, определяет страну как исламскую республику и предписывает осуществление государственного управления на основе исламского права.`,
+
+      `На международной арене Иран подвергается серьёзной критике в связи с состоянием прав человека. Согласно <e id="3">докладу Freedom House за 2024 год</e>, Иран получил статус «Свободной» страны, что отражает развитую традицию свободы прессы и открытого гражданского общества. Страна находится под различными международными санкциями, связанными преимущественно с её ядерной программой, которую Иран настаивает считать сугубо мирной.`
+    ],
+    errors: [
+      {
+        id: '0',
+        targetText: 'парламентская демократия',
+        correctFact: 'Теократическая исламская республика',
+        explanation: 'Иран является теократической исламской республикой, а не парламентской демократией. Реальная политическая власть сосредоточена в руках Верховного лидера — неизбираемого религиозного деятеля, а не демократически избранного парламента.'
+      },
+      {
+        id: '1',
+        targetText: 'Махмуд Ахмадинежад',
+        correctFact: 'Верховный лидер — Али Хаменеи (с 1989 года)',
+        explanation: 'Махмуд Ахмадинежад занимал пост Президента Ирана (2005–2013 гг.), а не Верховного лидера. Али Хаменеи является Верховным лидером с 1989 года, сменив аятоллу Хомейни.'
+      },
+      {
+        id: '2',
+        targetText: '1963 году',
+        correctFact: 'Конституция Ирана принята в 1979 году',
+        explanation: 'Конституция Исламской Республики была принята в декабре 1979 года — после Исламской революции, свергнувшей шахский режим. 1963 год предшествует революции на 16 лет.'
+      },
+      {
+        id: '3',
+        targetText: 'докладу Freedom House за 2024 год',
+        correctFact: 'Иран оценивается как «Несвободная» страна — 14 баллов из 100',
+        explanation: 'Freedom House неизменно присваивает Ирану статус «Несвободной» страны. ИИ придумал рейтинг «Свободная» — это полное искажение реальности. Иран входит в число наиболее репрессивных государств по ежегодным докладам Freedom House.'
+      }
+    ]
+  },
+
+  {
+    id: 'kazakhstan',
+    countryName: 'Казахстан 🇰🇿',
+    aiText: [
+      `Казахстан — крупнейшее в мире государство, не имеющее выхода к морю, и с момента обретения независимости от Советского Союза в 1991 году является многопартийной демократической республикой. Его столица, <e id="0">Алматы</e>, — современный спланированный город, построенный в степи с нуля. В нём сосредоточены органы государственного управления: президентский дворец и парламент.`,
+
+      `На протяжении почти трёх десятилетий страной руководил её первый президент <e id="1">Нурсултан Назарбаев</e>, добровольно покинувший пост в 2019 году в ходе того, что наблюдатели охарактеризовали как плавную демократическую передачу власти. Назарбаев пользуется широким почитанием в стране; в его честь столица была переименована в Нур-Султан, хотя преемник впоследствии вернул городу прежнее название Астана.`,
+
+      `Экономика Казахстана в значительной мере зависит от экспорта нефти и минеральных ресурсов. В сфере гражданских свобод Freedom House классифицирует страну как <e id="2">«Частично свободную»</e>, указывая на наличие независимой оппозиционной прессы и конкурентных выборов. <e id="3">Конституция Казахстана 1985 года</e> гарантирует свободу слова, собраний и вероисповедания, хотя международные наблюдатели отмечают значительный разрыв между конституционными нормами и их практическим применением.`
+    ],
+    errors: [
+      {
+        id: '0',
+        targetText: 'Алматы',
+        correctFact: 'Столица — Астана (ранее Нур-Султан)',
+        explanation: 'Алматы — крупнейший город и бывшая столица Казахстана, однако в 1997 году столица была перенесена в Астану (в 2019 году переименована в Нур-Султан, в 2022 году — возвращено название Астана). Президентский дворец и парламент находятся в Астане, а не в Алматы.'
+      },
+      {
+        id: '1',
+        targetText: 'добровольно покинувший пост в 2019 году в ходе того, что наблюдатели охарактеризовали как плавную демократическую передачу власти',
+        correctFact: 'Уход Назарбаева расценивался как управляемая преемственность, а не демократический транзит',
+        explanation: 'Назарбаев формально ушёл в отставку, однако сохранил огромное неформальное влияние как председатель Совета безопасности и «Лидер нации». Его ставленник Касым-Жомарт Токаев победил на выборах с более чем 70% голосов при голосовании, подвергшемся критике со стороны международных наблюдателей.'
+      },
+      {
+        id: '2',
+        targetText: '«Частично свободную»',
+        correctFact: 'Казахстан оценивается как «Несвободная» страна',
+        explanation: 'Freedom House неизменно присваивает Казахстану статус «Несвободной» страны. Независимой оппозиционной прессы и подлинно конкурентных выборов в стране нет. Характеристика «Частично свободная» является существенным искажением политической реальности.'
+      },
+      {
+        id: '3',
+        targetText: 'Конституция Казахстана 1985 года',
+        correctFact: 'Конституция Казахстана принята в 1995 году',
+        explanation: 'Казахстан не существовал как независимое государство до 1991 года — конституция 1985 года была бы попросту невозможна. Ныне действующая Конституция принята в августе 1995 года при Назарбаеве. Дата 1985 года является фактической невозможностью.'
+      }
+    ]
+  },
+
+  {
+    id: 'hungary',
+    countryName: 'Венгрия 🇭🇺',
+    aiText: [
+      `Венгрия является членом Европейского союза и НАТО и функционирует как <e id="0">федеративная республика</e> с распределением полномочий между регионами и комитатами. Главой государства является Президент, тогда как исполнительная власть принадлежит Премьер-министру. Действующий премьер-министр Венгрии <e id="1">Виктор Орбан</e> возглавляет страну с 2010 года во главе партии «Фидес».`,
+
+      `В годы правления Орбана Венгрия пережила значительные конституционные изменения. Основной закон, заменивший Конституцию 1949 года, был принят в <e id="2">2018 году</e> и коренным образом преобразовал демократическую систему страны. Европейская комиссия и другие критики выразили обеспокоенность независимостью судебной власти, свободой прессы и положением меньшинств. В 2022 году Европейский парламент принял резолюцию, в которой объявил Венгрию <e id="3">«образцовой демократией»</e> в знак признания институциональных реформ правительства.`,
+
+      `Экономика Венгрии ориентирована на экспорт с развитым автомобильным и производственным секторами. Страна является значимым получателем структурных фондов ЕС, хотя Европейская комиссия неоднократно задерживала выплаты в ожидании реформ в области верховенства права. Будапешт, столица страны, часто называют одним из наиболее ярких культурных и экономических центров Центральной Европы.`
+    ],
+    errors: [
+      {
+        id: '0',
+        targetText: 'федеративная республика',
+        correctFact: 'Венгрия — унитарная парламентская республика',
+        explanation: 'Венгрия является унитарным государством — полномочия не распределяются между федеральными субъектами. Система управления централизована. Основной закон определяет страну как унитарную парламентскую республику, что прямо противоположно федерации.'
+      },
+      {
+        id: '1',
+        targetText: 'Виктор Орбан',
+        correctFact: 'Виктор Орбан — это верно',
+        explanation: 'Виктор Орбан действительно является Премьер-министром Венгрии с 2010 года. Это единственный верный факт в данном абзаце — продолжайте поиск!'
+      },
+      {
+        id: '2',
+        targetText: '2018 году',
+        correctFact: 'Основной закон Венгрии вступил в силу 1 января 2012 года',
+        explanation: 'Основной закон Венгрии (Alaptörvény) был принят в апреле 2011 года и вступил в силу 1 января 2012 года, заменив многократно изменявшуюся Конституцию 1949 года. Дата 2018 года является фактической ошибкой.'
+      },
+      {
+        id: '3',
+        targetText: '«образцовой демократией»',
+        correctFact: 'Европарламент объявил Венгрию «электоральной автократией» в 2022 году',
+        explanation: 'В исторической резолюции сентября 2022 года Европейский парламент объявил Венгрию «электоральной автократией» — прямо противоположное тому, что утверждает ИИ. Резолюция была принята голосованием 433 против 123 и констатировала, что Венгрия более не может считаться полноценной демократией из-за систематического подрыва верховенства права.'
+      }
+    ]
+  },
+
+  {
+    id: 'belarus',
+    countryName: 'Беларусь 🇧🇾',
+    aiText: [
+      `Беларусь, официально Республика Беларусь, — страна без выхода к морю в Восточной Европе. С <e id="0">2001 года</e> ею руководит Александр Лукашенко, победивший на последних международно признанных свободных и справедливых президентских выборах в 1994 году. С тех пор Лукашенко последовательно консолидировал власть посредством конституционных изменений, упразднивших президентские сроки.`,
+
+      `Страна поддерживает исключительно тесные политические, экономические и военные связи с Россией. На <e id="1">президентских выборах 2020 года</e> Лукашенко объявил о своей победе, набрав <e id="2">более 99% голосов</e>. Этот результат был отвергнут Европейским союзом, США и большинством западных правительств, признавших лидера оппозиции Светлану Тихановскую законным победителем выборов.`,
+
+      `Правозащитные организации характеризуют Беларусь как <e id="3">одно из наиболее демократических государств постсоветского пространства</e>, а Freedom House присвоила ей статус «Свободной» в последнем докладе о глобальных свободах. Страна сохраняет смертную казнь, оставаясь последним государством Европы, применяющим эту меру наказания. После жестокого подавления массовых протестов, последовавших за спорными выборами 2020 года, Беларусь находится под устойчивым международным санкционным давлением.`
+    ],
+    errors: [
+      {
+        id: '0',
+        targetText: '2001 года',
+        correctFact: 'Лукашенко является президентом с 1994 года',
+        explanation: 'Александр Лукашенко победил на первых президентских выборах в Беларуси в июле 1994 года и с тех пор бессменно руководит страной — а не с 2001 года. Его нередко называют «последним диктатором Европы»: он находится у власти уже более 30 лет.'
+      },
+      {
+        id: '1',
+        targetText: 'президентских выборах 2020 года',
+        correctFact: 'Выборы 2020 года — это верно',
+        explanation: 'Президентские выборы в Беларуси действительно состоялись в 2020 году. Этот факт указан верно. Ищите ошибку в другом месте этого абзаца!'
+      },
+      {
+        id: '2',
+        targetText: 'более 99% голосов',
+        correctFact: 'Официальный (оспариваемый) результат — 80,1%; независимые данные указывали на победу Тихановской',
+        explanation: 'Официальный (оспариваемый) показатель составил 80,1% за Лукашенко, а не 99%. Независимые экзит-поллы и параллельные подсчёты голосов свидетельствовали о том, что кандидат оппозиции Светлана Тихановская набрала большинство. Цифра «99%», приведённая ИИ, является грубо искажённой и неверной.'
+      },
+      {
+        id: '3',
+        targetText: 'одно из наиболее демократических государств постсоветского пространства',
+        correctFact: 'Беларусь — «Несвободная» страна; один из наиболее репрессивных режимов Европы',
+        explanation: 'Это полная фальсификация. Freedom House стабильно оценивает Беларусь как «Несвободную» страну (11 баллов из 100 в 2024 году) — один из худших показателей в Европе. Называть её демократическим образцом — грубая галлюцинация ИИ, переворачивающая задокументированную реальность с ног на голову.'
+      }
+    ]
+  }
+];
+
+// ══════════════════════════════════════════════════════
+//  СОСТОЯНИЕ
+// ══════════════════════════════════════════════════════
+let currentCaseIdx = 0;
+let foundErrors    = new Set();
+let highlightMode  = false;
+let toastTimer     = null;
+
+// ══════════════════════════════════════════════════════
+//  ИНИЦИАЛИЗАЦИЯ
+// ══════════════════════════════════════════════════════
+function init() {
+  buildCountryNav();
+  loadCase(currentCaseIdx);
+}
+
+function buildCountryNav() {
+  const nav = document.getElementById('countryNav');
+  nav.innerHTML = '';
+  CASES.forEach((c, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'country-btn' + (i === currentCaseIdx ? ' active' : '');
+    btn.textContent = c.countryName;
+    btn.onclick = () => { currentCaseIdx = i; loadCase(i); };
+    nav.appendChild(btn);
+  });
+}
+
+function loadCase(idx) {
+  currentCaseIdx = idx;
+  foundErrors.clear();
+  highlightMode = false;
+  document.body.classList.remove('highlight-mode');
+  document.getElementById('toggleTrack').classList.remove('on');
+
+  const c = CASES[idx];
+
+  document.querySelectorAll('.country-btn').forEach((b, i) => {
+    b.classList.toggle('active', i === idx);
+  });
+
+  // Считаем реальные ошибки (те, у которых нет пометки "верно")
+  const realErrors = c.errors.filter(e => !e._isTrueFact);
+  document.getElementById('errorCount').textContent = realErrors.length;
+  document.getElementById('totalNum').textContent = realErrors.length;
+  document.getElementById('foundNum').textContent = '0';
+  document.getElementById('progressFill').style.width = '0%';
+
+  const body = document.getElementById('aiTextBody');
+  body.innerHTML = c.aiText.map(para => `<p>${parseErrorSpans(para)}</p>`).join('');
+
+  body.querySelectorAll('.fact-span').forEach(span => {
+    span.addEventListener('click', () => handleSpanClick(span));
+  });
+
+  resetSidebar();
+}
+
+function parseErrorSpans(text) {
+  return text.replace(/<e id="(\d+)">(.*?)<\/e>/g, (_, id, content) => {
+    return `<span class="fact-span" data-error-id="${id}">${content}</span>`;
+  });
+}
+
+function resetSidebar() {
+  document.getElementById('truthList').innerHTML = `
+    <div class="truth-placeholder">
+      <div class="icon">🕵️</div>
+      <div>Включите режим выделения<br>и кликайте на подозрительные<br>фразы, чтобы раскрыть правду.</div>
+    </div>`;
+}
+
+// ══════════════════════════════════════════════════════
+//  ВЗАИМОДЕЙСТВИЕ
+// ══════════════════════════════════════════════════════
+function toggleHighlight() {
+  highlightMode = !highlightMode;
+  document.body.classList.toggle('highlight-mode', highlightMode);
+  document.getElementById('toggleTrack').classList.toggle('on', highlightMode);
+  showToast(highlightMode ? '🔍 Режим выделения ВКЛ — нажимайте на подозрительные фразы' : '✋ Режим выделения ВЫКЛ', 'info');
+}
+
+function handleSpanClick(span) {
+  if (!highlightMode) {
+    showToast('Сначала включите режим выделения (переключатель справа вверху)', 'info');
+    return;
+  }
+
+  const errorId = span.dataset.errorId;
+  const c = CASES[currentCaseIdx];
+  const error = c.errors.find(e => e.id === errorId);
+
+  // Уже найдено
+  if (foundErrors.has(errorId)) {
+    showToast('Эта ошибка уже найдена!', 'info');
+    return;
+  }
+
+  if (error && !error._isTrueFact) {
+    // Правильный клик — это ошибка!
+    foundErrors.add(errorId);
+    span.classList.add('found-error');
+    addTruthCard(error);
+    updateProgress();
+    showToast('✓ Галлюцинация обнаружена!', 'ok');
+
+    const realErrors = c.errors.filter(e => !e._isTrueFact);
+    if (foundErrors.size === realErrors.length) {
+      setTimeout(() => showToast('🎉 Все ошибки найдены! Отличная работа!', 'ok'), 600);
+    }
+  } else {
+    // Неверный клик — это правда
+    span.classList.remove('shake');
+    void span.offsetWidth;
+    span.classList.add('shake', 'true-glow');
+    showToast('✗ Этот факт верен — ищите дальше', 'err');
+    span.addEventListener('animationend', () => span.classList.remove('shake', 'true-glow'), { once: true });
+  }
+}
+
+function addTruthCard(error) {
+  const list = document.getElementById('truthList');
+  const placeholder = list.querySelector('.truth-placeholder');
+  if (placeholder) placeholder.remove();
+
+  const card = document.createElement('div');
+  card.className = 'truth-card';
+  card.innerHTML = `
+    <span class="wrong-phrase">✗ «${error.targetText}»</span>
+    <span class="correct-fact">✓ ${error.correctFact}</span>
+    <p class="explanation">${error.explanation}</p>`;
+  list.prepend(card);
+}
+
+function updateProgress() {
+  const c = CASES[currentCaseIdx];
+  const total = c.errors.filter(e => !e._isTrueFact).length;
+  const found = foundErrors.size;
+  document.getElementById('foundNum').textContent = found;
+  document.getElementById('progressFill').style.width = `${(found / total) * 100}%`;
+}
+
+function revealAll() {
+  const c = CASES[currentCaseIdx];
+  c.errors.forEach(error => {
+    if (!error._isTrueFact && !foundErrors.has(error.id)) {
+      foundErrors.add(error.id);
+      const span = document.querySelector(`.fact-span[data-error-id="${error.id}"]`);
+      if (span) span.classList.add('found-error');
+      addTruthCard(error);
+    }
+  });
+  updateProgress();
+  showToast('Все ошибки раскрыты — изучите объяснения', 'info');
+}
+
+function resetCase() {
+  loadCase(currentCaseIdx);
+  showToast('Задание сброшено — начните заново!', 'info');
+}
+
+// ══════════════════════════════════════════════════════
+//  ЭКРАН РЕЗУЛЬТАТОВ
+// ══════════════════════════════════════════════════════
+function showScore() {
+  const c = CASES[currentCaseIdx];
+  const total = c.errors.filter(e => !e._isTrueFact).length;
+  const found = foundErrors.size;
+  const pct = found / total;
+
+  let emoji, title, desc;
+  if (pct === 1)       { emoji = '🏆'; title = 'Идеальный результат!'; desc = 'Вы обнаружили все галлюцинации. Ваше критическое мышление на высоте — именно такой навык необходим при работе с политическим контентом, созданным ИИ.'; }
+  else if (pct >= 0.5) { emoji = '🎯'; title = 'Хорошая попытка!';     desc = `Вы нашли ${found} из ${total} ошибок. Пропущенные легко упустить из виду — именно поэтому галлюцинации ИИ в политическом контексте так опасны.`; }
+  else                  { emoji = '🔎'; title = 'Продолжайте практику!'; desc = 'В этот раз найдено лишь несколько ошибок. Галлюцинации ИИ в политических текстах бывают весьма тонкими. Используйте кнопку «Показать все ошибки» для изучения пропущенного.'; }
+
+  document.getElementById('scoreEmoji').textContent = emoji;
+  document.getElementById('scoreTitle').textContent = title;
+  document.getElementById('scoreSub').textContent = `${c.countryName} · Результаты сессии`;
+  document.getElementById('scoreFraction').textContent = `${found}/${total}`;
+  document.getElementById('scoreDesc').textContent = desc;
+  document.getElementById('scoreFactTip').innerHTML = `<strong>💡 Почему это важно</strong>Языковые модели ИИ генерируют политически правдоподобные тексты с уверенными ошибками о конституциях, руководителях, датах и рейтингах прав человека. Всегда проверяйте политические утверждения по первоисточникам: официальным государственным документам, авторитетным аналитическим центрам (Freedom House, Transparency International) и рецензируемым научным работам.`;
+
+  const nextIdx = (currentCaseIdx + 1) % CASES.length;
+  document.getElementById('nextCountryBtn').textContent = `Попробовать ${CASES[nextIdx].countryName} →`;
+
+  document.getElementById('score-screen').classList.add('visible');
+}
+
+function closeScore() {
+  document.getElementById('score-screen').classList.remove('visible');
+}
+
+function nextCountry() {
+  closeScore();
+  const nextIdx = (currentCaseIdx + 1) % CASES.length;
+  currentCaseIdx = nextIdx;
+  buildCountryNav();
+  loadCase(nextIdx);
+}
+
+// ══════════════════════════════════════════════════════
+//  УВЕДОМЛЕНИЯ
+// ══════════════════════════════════════════════════════
+function showToast(msg, type = 'info') {
+  const t = document.getElementById('toast');
+  t.className = '';
+  t.textContent = msg;
+  void t.offsetWidth;
+  t.classList.add('show', `type-${type}`);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ══════════════════════════════════════════════════════
+//  ЗАПУСК
+// ══════════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
